@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>테트리스 100</title>
+    <style>
+        * {
+            box-sizing: border-box
+        }
+
+        body {
+            margin: 0;
+            background: #101628;
+            color: #eef4ff;
+            font-family: system-ui, sans-serif;
+            min-height: 100vh;
+            display: grid;
+            place-items: center;
+            padding: 18px
+        }
+
+        main {
+            width: min(100%, 760px)
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 18px
+        }
+
+        h1 {
+            margin: 0;
+            font-size: 32px;
+            letter-spacing: 3px
+        }
+
+        header p {
+            color: #a6b5d0;
+            margin: 8px
+        }
+
+        .layout {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            align-items: flex-start;
+            flex-wrap: wrap
+        }
+
+        .board {
+            position: relative;
+            border: 2px solid #415375;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 12px 40px #0005
+        }
+
+        canvas {
+            display: block;
+            background: #090e1c;
+            width: min(270px, 75vw);
+            height: auto
+        }
+
+        .panel {
+            width: 250px;
+            background: #1b253a;
+            border: 1px solid #36435c;
+            padding: 18px;
+            border-radius: 12px
+        }
+
+        .score {
+            font-size: 44px;
+            font-weight: 800;
+            line-height: 1.1
+        }
+
+        .muted {
+            color: #a6b5d0;
+            font-size: 13px
+        }
+
+        .track {
+            height: 10px;
+            background: #101628;
+            border-radius: 8px;
+            overflow: hidden;
+            margin: 12px 0
+        }
+
+        .track span {
+            display: block;
+            height: 100%;
+            background: #48d9a1;
+            width: 0;
+            transition: width .2s
+        }
+
+        .level {
+            font-size: 24px;
+            font-weight: 800;
+            margin: 8px 0
+        }
+
+        .next {
+            width: 100px;
+            height: 100px;
+            margin: 8px 0;
+            background: #111a2a;
+            border-radius: 8px
+        }
+
+        .buttons {
+            display: grid;
+            grid-template-columns:1fr 1fr;
+            gap: 8px;
+            margin: 12px 0
+        }
+
+        button {
+            border: 1px solid #526482;
+            background: #273751;
+            color: white;
+            border-radius: 8px;
+            padding: 11px;
+            font-size: 15px;
+            font-weight: 700;
+            cursor: pointer;
+            touch-action: manipulation
+        }
+
+        button:hover {
+            background: #3b5075
+        }
+
+        button:disabled {
+            opacity: .5;
+            cursor: default
+        }
+
+        button.primary {
+            background: #2d69d9;
+            border-color: #6399ff
+        }
+
+        .controls {
+            display: grid;
+            grid-template-columns:repeat(4, 1fr);
+            gap: 6px;
+            margin: 10px auto;
+            max-width: 540px
+        }
+
+        .controls button:last-child {
+            grid-column: span 4
+        }
+
+        .overlay {
+            position: absolute;
+            inset: 0;
+            background: #090e1cdd;
+            display: grid;
+            place-content: center;
+            text-align: center;
+            padding: 20px
+        }
+
+        .overlay h2 {
+            font-size: 25px;
+            margin: 0 0 12px
+        }
+
+        .overlay p {
+            color: #c3cee2;
+            line-height: 1.6
+        }
+
+        .hidden {
+            display: none
+        }
+
+        .guide {
+            font-size: 13px;
+            line-height: 1.8;
+            color: #b6c4de
+        }
+
+        .legend {
+            display: flex;
+            justify-content: space-between;
+            font-size: 12px;
+            color: #a6b5d0
+        }
+
+        .status {
+            min-height: 22px;
+            color: #f9ce79;
+            font-size: 13px;
+            margin-top: 8px
+        }
+
+        @media (max-width: 580px) {
+            .layout {
+                gap: 12px
+            }
+
+            .panel {
+                width: min(100%, 400px)
+            }
+
+            .panel .guide {
+                display: none
+            }
+
+            header h1 {
+                font-size: 26px
+            }
+        }
+    </style>
+</head>
+<body>
+<main>
+    <header><h1> TETRIS 100 </h1>
+        <p>100점에 도전하세요 · 점수에 따라 난이도 상승</p></header>
+    <div class="layout">
+        <div>
+            <div class="board">
+                <canvas id="game" width="270" height="540" aria-label="테트리스 게임판"></canvas>
+                <div id="overlay" class="overlay"><h2 id="message">게임 준비</h2>
+                    <p id="detail">한 줄을 없애면 10점!<br>100점에 도달하면 클리어</p>
+                    <button class="primary" id="overlayBtn">게임 시작</button>
+                </div>
+            </div>
+            <div class="controls">
+                <button data-act="left">◀</button>
+                <button data-act="rotate">회전 ↻</button>
+                <button data-act="right">▶</button>
+                <button data-act="down">▼</button>
+                <button data-act="drop">즉시 낙하 (Space)</button>
+            </div>
+        </div>
+        <aside class="panel">
+            <div class="muted">현재 점수 / 100</div>
+            <div class="score"><span id="score">0</span><span class="muted"> / 100</span></div>
+            <div class="track"><span id="progress"></span></div>
+            <div class="legend"><span>하 ≤40</span><span>중 ≤70</span><span>상 >70</span></div>
+            <div class="level" id="level">하 · EASY</div>
+            <div class="muted" id="speed">낙하 속도 800ms</div>
+            <div class="status" id="status" aria-live="polite"></div>
+            <div class="muted">다음 블록</div>
+            <canvas id="next" class="next" width="108" height="108"></canvas>
+            <div class="muted">제거한 줄: <span id="lines">0</span> · 최고 점수: <span id="best">0</span></div>
+            <div class="buttons">
+                <button id="start" class="primary">새 게임</button>
+                <button id="pause" disabled>일시 정지</button>
+            </div>
+            <div class="guide">← → 이동 / ↑ 회전<br>↓ 빠르게 내리기 / Space 즉시 낙하<br>P 일시 정지 · R 새 게임</div>
+        </aside>
+    </div>
+</main>
+<script>
+    'use strict';
+    const $ = id => document.getElementById(id), c = $('game').getContext('2d'), n = $('next').getContext('2d'), W = 10,
+        H = 20, S = 27;
+    const shapes = [[[1, 1, 1, 1]], [[2, 2], [2, 2]], [[0, 3, 0], [3, 3, 3]], [[4, 0, 0], [4, 4, 4]], [[0, 0, 5], [5, 5, 5]], [[0, 6, 6], [6, 6, 0]], [[7, 7, 0], [0, 7, 7]]],
+        colors = ['', '#42d9f5', '#ffd34e', '#b17aff', '#568aff', '#ffab50', '#48d99a', '#ff647c'];
+    let board, piece, next, bag = [], score = 0, lines = 0, best = 0, state = 'ready', last = 0, elapsed = 0;
+    try {
+        best = Number(localStorage.getItem('tetris100best')) || 0
+    } catch {
+    }
+    $('best').textContent = best;
+
+    function getShape() {
+        if (!bag.length) {
+            bag = [0, 1, 2, 3, 4, 5, 6];
+            for (let i = 6; i > 0; i--) {
+                let j = Math.floor(Math.random() * (i + 1));
+                [bag[i], bag[j]] = [bag[j], bag[i]]
+            }
+        }
+        return shapes[bag.pop()].map(r => r.slice())
+    }
+
+    function speed() {
+        return score <= 40 ? 800 : score <= 70 ? 450 : 200
+    }
+
+    function update() {
+        $('score').textContent = score;
+        $('lines').textContent = lines;
+        $('progress').style.width = score + '%';
+        let l = score === 100 ? '클리어!' : score <= 40 ? '하 · EASY' : score <= 70 ? '중 · NORMAL' : '상 · HARD';
+        $('level').textContent = l;
+        $('level').style.color = score <= 40 ? '#48d9a1' : score <= 70 ? '#ffbf55' : '#ff647c';
+        $('speed').textContent = score === 100 ? '목표 달성' : '낙하 속도 ' + speed() + 'ms';
+        if (score > best) {
+            best = score;
+            $('best').textContent = best;
+            try {
+                localStorage.setItem('tetris100best', best)
+            } catch {
+            }
+        }
+    }
+
+    function cell(ctx, x, y, v, s = S, ghost = false) {
+        if (!v) return;
+        ctx.globalAlpha = ghost ? .24 : 1;
+        ctx.fillStyle = colors[v];
+        ctx.fillRect(x * s + 1, y * s + 1, s - 2, s - 2);
+        ctx.fillStyle = '#ffffff40';
+        ctx.fillRect(x * s + 3, y * s + 3, s - 6, 3);
+        ctx.globalAlpha = 1
+    }
+
+    function drawShape(ctx, m, x, y, s = S, ghost = false) {
+        m.forEach((r, i) => r.forEach((v, j) => cell(ctx, x + j, y + i, v, s, ghost)))
+    }
+
+    function draw() {
+        c.fillStyle = '#090e1c';
+        c.fillRect(0, 0, 270, 540);
+        c.strokeStyle = '#202a3c';
+        c.lineWidth = .6;
+        for (let x = 0; x <= W; x++) {
+            c.beginPath();
+            c.moveTo(x * S, 0);
+            c.lineTo(x * S, 540);
+            c.stroke()
+        }
+        for (let y = 0; y <= H; y++) {
+            c.beginPath();
+            c.moveTo(0, y * S);
+            c.lineTo(270, y * S);
+            c.stroke()
+        }
+        if (board) drawShape(c, board, 0, 0);
+        if (piece && state !== 'ready') {
+            let gy = piece.y;
+            while (!collide(piece.x, gy + 1, piece.m)) gy++;
+            drawShape(c, piece.m, piece.x, gy, S, true);
+            drawShape(c, piece.m, piece.x, piece.y)
+        }
+        n.clearRect(0, 0, 108, 108);
+        if (next) drawShape(n, next, (4 - next[0].length) / 2, (4 - next.length) / 2, 27)
+    }
+
+    function collide(x, y, m) {
+        return m.some((r, i) => r.some((v, j) => v && (x + j < 0 || x + j >= W || y + i >= H || (y + i >= 0 && board[y + i][x + j]))))
+    }
+
+    function spawn() {
+        let m = next;
+        next = getShape();
+        piece = {m, x: Math.floor((W - m[0].length) / 2), y: 0};
+        if (collide(piece.x, piece.y, m)) finish(false)
+    }
+
+    function overlay(title, detail, btn) {
+        $('message').textContent = title;
+        $('detail').textContent = detail;
+        $('overlayBtn').textContent = btn;
+        $('overlay').classList.remove('hidden')
+    }
+
+    function finish(win) {
+        state = win ? 'won' : 'lost';
+        piece = null;
+        $('pause').disabled = true;
+        $('pause').textContent = '일시 정지';
+        overlay(win ? '🏆 게임 클리어!' : '게임 오버', win ? '축하합니다! 100점 달성!' : '최종 점수: ' + score + '점', '다시 도전');
+        draw()
+    }
+
+    function start() {
+        board = Array.from({length: H}, () => Array(W).fill(0));
+        bag = [];
+        next = getShape();
+        score = 0;
+        lines = 0;
+        elapsed = 0;
+        last = performance.now();
+        state = 'playing';
+        $('status').textContent = '';
+        $('overlay').classList.add('hidden');
+        $('pause').disabled = false;
+        $('pause').textContent = '일시 정지';
+        spawn();
+        update();
+        draw()
+    }
+
+    function lock() {
+        piece.m.forEach((r, i) => r.forEach((v, j) => {
+            if (v) board[piece.y + i][piece.x + j] = v
+        }));
+        let remain = board.filter(r => !r.every(Boolean)), count = H - remain.length;
+        while (remain.length < H) remain.unshift(Array(W).fill(0));
+        board = remain;
+        if (count) {
+            let old = speed();
+            lines += count;
+            score = Math.min(100, score + count * 10);
+            update();
+            $('status').textContent = score === 100 ? '목표 달성!' : old !== speed() ? '난이도가 상승했습니다!' : count + '줄 제거! +' + count * 10 + '점';
+            if (score === 100) {
+                finish(true);
+                return
+            }
+        }
+        spawn();
+        elapsed = 0
+    }
+
+    function down() {
+        if (!collide(piece.x, piece.y + 1, piece.m)) piece.y++; else lock();
+        elapsed = 0
+    }
+
+    function action(a) {
+        if (state !== 'playing') return;
+        if (a === 'left' || a === 'right') {
+            let x = piece.x + (a === 'left' ? -1 : 1);
+            if (!collide(x, piece.y, piece.m)) piece.x = x
+        } else if (a === 'rotate') {
+            let m = piece.m[0].map((_, i) => piece.m.map(r => r[i]).reverse());
+            for (let k of [0, -1, 1, -2, 2]) {
+                if (!collide(piece.x + k, piece.y, m)) {
+                    piece.x += k;
+                    piece.m = m;
+                    break
+                }
+            }
+        } else if (a === 'down') down(); else if (a === 'drop') {
+            while (!collide(piece.x, piece.y + 1, piece.m)) piece.y++;
+            lock()
+        }
+        draw()
+    }
+
+    function pause() {
+        if (state === 'playing') {
+            state = 'paused';
+            overlay('일시 정지', '계속하려면 아래 버튼을 누르세요.', '계속하기');
+            $('pause').textContent = '계속하기'
+        } else if (state === 'paused') {
+            state = 'playing';
+            last = performance.now();
+            $('overlay').classList.add('hidden');
+            $('pause').textContent = '일시 정지'
+        }
+    }
+
+    $('start').onclick = start;
+    $('pause').onclick = pause;
+    $('overlayBtn').onclick = () => state === 'paused' ? pause() : start();
+    document.querySelectorAll('[data-act]').forEach(b => b.onclick = () => action(b.dataset.act));
+    document.addEventListener('keydown', e => {
+        let a = {ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'rotate', ArrowDown: 'down', ' ': 'drop'}[e.key];
+        if (a) {
+            e.preventDefault();
+            if (!e.repeat || a !== 'drop') action(a)
+        } else if (e.key.toLowerCase() === 'p' && !e.repeat) pause(); else if (e.key.toLowerCase() === 'r' && !e.repeat) start()
+    });
+    document.addEventListener('visibilitychange', () => {
+        if (document.hidden && state === 'playing') pause()
+    });
+
+    function frame(t) {
+        let dt = Math.min(100, t - last);
+        last = t;
+        if (state === 'playing') {
+            elapsed += dt;
+            if (elapsed >= speed()) {
+                down();
+                draw()
+            }
+        }
+        requestAnimationFrame(frame)
+    }
+
+    update();
+    draw();
+    requestAnimationFrame(frame);
+</script>
+</body>
+</html>
