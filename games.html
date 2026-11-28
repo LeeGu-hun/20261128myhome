@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="ko">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>게임 | MY LITTLE WORLD</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header><a class="brand" href="index.html">🍂 MY LITTLE WORLD</a>
+    <nav aria-label="주 메뉴"><a href="index.html">홈</a><a href="games.html" class="active" aria-current="page">게임</a><a
+            href="about.html">나의 소개</a><a href="location.html">오시는 길</a></nav>
+</header>
+<main>
+    <section class="hero"><span class="eyebrow">PLAY & FUN</span>
+        <h1>게임 놀이터</h1>
+        <p>20초 동안 나타나는 단풍잎을 클릭해 보세요!</p></section>
+    <section class="card game" style="margin-top:24px"><h2>🍁 단풍잎 잡기</h2>
+        <div class="score" aria-live="polite">점수 <span id="score">0</span> · 남은 시간 <span id="time">20</span>초</div>
+        <div class="board" id="board">
+            <button aria-label="칸 1" data-i="0">·</button>
+            <button aria-label="칸 2" data-i="1">·</button>
+            <button aria-label="칸 3" data-i="2">·</button>
+            <button aria-label="칸 4" data-i="3">·</button>
+            <button aria-label="칸 5" data-i="4">·</button>
+            <button aria-label="칸 6" data-i="5">·</button>
+            <button aria-label="칸 7" data-i="6">·</button>
+            <button aria-label="칸 8" data-i="7">·</button>
+            <button aria-label="칸 9" data-i="8">·</button>
+        </div>
+        <button id="start">게임 시작 / 다시 시작</button>
+        <p id="result" aria-live="polite">최고 점수에 도전해 보세요.</p></section>
+</main>
+<footer>MY LITTLE WORLD · 나만의 작은 취향 공간</footer>
+<script>let score = 0, left = 20, hot = -1, timer = null, move = null;
+const cells = [...document.querySelectorAll('.board button')], s = document.querySelector('#score'),
+    t = document.querySelector('#time'), r = document.querySelector('#result');
+
+function draw() {
+    cells.forEach((b, i) => {
+        b.textContent = i === hot ? '🍁' : '·';
+        b.classList.toggle('hot', i === hot)
+    })
+}
+
+function next() {
+    let n;
+    do {
+        n = Math.floor(Math.random() * 9)
+    } while (n === hot);
+    hot = n;
+    draw()
+}
+
+cells.forEach((b, i) => b.onclick = () => {
+    if (timer !== null && i === hot) {
+        score++;
+        s.textContent = score;
+        next()
+    }
+});
+document.querySelector('#start').onclick = () => {
+    clearInterval(timer);
+    clearInterval(move);
+    score = 0;
+    left = 20;
+    s.textContent = 0;
+    t.textContent = 20;
+    r.textContent = '게임 진행 중!';
+    next();
+    move = setInterval(next, 900);
+    timer = setInterval(() => {
+        t.textContent = --left;
+        if (left === 0) {
+            clearInterval(timer);
+            clearInterval(move);
+            timer = null;
+            hot = -1;
+            draw();
+            r.textContent = '게임 종료! 최종 점수: ' + score + '점'
+        }
+    }, 1000)
+};</script>
+</body>
+</html>

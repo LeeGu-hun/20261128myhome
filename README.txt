@@ -1,0 +1,1 @@
+index.html을 열면 시작됩니다. HTML 4개와 style.css를 같은 폴더에 유지하세요. 자기소개와 주소는 예시/입력 예정입니다. GitHub Pages에는 HTML 4개와 CSS를 루트에 올리면 됩니다. reference.png는 디자인 참고용 원본이며 웹페이지에는 사용하지 않습니다.
